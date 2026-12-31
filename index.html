@@ -4,13 +4,13 @@
 <meta name="referrer" content="no-referrer">
 <title>SilverStar in 3D</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#2b1d12">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="style.css"></head><body>
 <div id="view" role="application" aria-label="3D map of the mountain. Drag to turn, scroll to zoom, right-drag to move." tabindex="0"></div>
 <div id="labels" aria-hidden="true"></div>
 <section id="side" aria-label="Runs and lifts">
- <div id="head"><h1>SilverStar in 3D</h1><button id="toggle" aria-expanded="true">Hide list</button>
- <input id="q" type="search" placeholder="Find a run or lift" aria-label="Find a run or lift" autocomplete="off"><div id="filters"></div></div>
+ <div id="head"><h1>SilverStar in 3D</h1>
+ <input id="q" type="search" placeholder="Find a run or lift" aria-label="Find a run or lift" autocomplete="off"><button id="toggle" aria-label="Close list">×</button><div id="filters"></div></div>
  <div id="list"></div>
  <details id="about"><summary>Sources and accuracy</summary><div>
  <p>Topo sheet: Natural Resources Canada, Toporama. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>.</p>
@@ -28,8 +28,9 @@
  <div class="box"><button id="rose" aria-label="Face north and reset the view"><svg width="28" height="28" viewBox="-14 -14 28 28"><path d="M0-13 5 0H-5Z" fill="#c8321f"/><path d="M0 13 5 0H-5Z" fill="#b9a992"/></svg></button></div>
 </div>
 <div id="gps" class="box"><button id="loc" aria-pressed="false">Where am I</button><span id="where" role="status"></span></div>
-<div id="card" class="box" aria-live="polite"></div><div id="tip"></div>
-<div id="wait"><b>SilverStar in 3D</b><span id="msg">Loading the topo sheet…</span></div>
+<div id="card" class="box" aria-live="polite"></div>
+<div id="dock"><button id="find" aria-expanded="false" aria-controls="side"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5.5 5.5"/></svg>Runs and lifts</button><button id="opt" aria-label="Map options" aria-expanded="false" aria-controls="tools"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5ZM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button></div><div id="tip"></div>
+<div id="wait"><b>SilverStar in 3D</b><span id="msg">Loading the topo sheet…</span><small>Map data © OpenStreetMap contributors and Natural Resources Canada</small></div>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
 <script src="data/heights.js"></script><script src="data/runs.js"></script><script src="data/topo.js"></script>

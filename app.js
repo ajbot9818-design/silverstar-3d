@@ -111,6 +111,7 @@ const hi=new T.Mesh(new T.BufferGeometry(),mats.hi);hi.renderOrder=1;hi.frustumC
 let nCh=0;for(const it of dyn){const f=it.line;it.cum=[0];for(let i=1;i<f.length;i++)it.cum.push(it.cum[i-1]+Math.hypot(f[i][0]-f[i-1][0],f[i][1]-f[i-1][1]));it.L=it.cum[it.cum.length-1];it.n=Math.round(it.L/75)*2;it.at=nCh;nCh+=it.n}
 const chairs=new T.InstancedMesh(new T.BoxGeometry(3.4,3,3.4),new T.MeshLambertMaterial({color:'#fff'}),nCh);chairs.frustumCulled=false;root.add(chairs);
 {const c=new T.Color();for(const it of dyn)for(let k=0;k<it.n;k++)chairs.setColorAt(it.at+k,c.set(it.l.type==='gondola'?'#c8321f':'#33291f'))}
+const phone=matchMedia("(max-width:820px),(max-height:500px) and (pointer:coarse)");
 const Mx=new T.Matrix4(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ride=t=>{for(const it of dyn){const f=it.line,a0=f[0],b0=f[f.length-1],ox=-(b0[1]-a0[1])/it.L*3.5,oz=(b0[0]-a0[0])/it.L*3.5,sp=it.L/((+it.l.min||6)*60)*6;
  for(let k=0;k<it.n;k++){let s=(k/it.n*2*it.L+t*sp)%(2*it.L),sg=1;if(s>it.L){s=2*it.L-s;sg=-1}let lo=0,hi2=f.length-1;while(hi2-lo>1){const m=lo+hi2>>1;it.cum[m]<=s?lo=m:hi2=m}
@@ -124,7 +125,7 @@ const V=(x,y,z)=>new T.Vector3(x,y,z);
 const go=(p,t,ms=1100)=>{fly=null;ctl.enabled=true;if(still)ms=0;tween={p0:cam.position.clone(),t0:ctl.target.clone(),p,t,s:performance.now(),ms}};
 // bounds of the lift-served area, from the official runs
 let bx=[1e9,-1e9,1e9,-1e9];for(const it of items)if(it.official)for(const p of it.main){bx=[Math.min(bx[0],p[0]),Math.max(bx[1],p[0]),Math.min(bx[2],p[1]),Math.max(bx[3],p[1])]}
-const home=()=>{const x=(bx[0]+bx[1])/2,z=(bx[2]+bx[3])/2+250,k=innerWidth<820?1.85:1;return[V(x+500,4300*k,z+5200*k),V(x,hAt(x,z)*ex,z)]};
+const home=()=>{const tall=innerWidth<innerHeight*.8,x=(bx[0]+bx[1])/2-(tall?650:0),z=(bx[2]+bx[3])/2+250,k=tall?1.35:1;return[V(x+500,4300*k,z+5200*k),V(x,hAt(x,z)*ex,z)]};
 {const[p,t]=home();cam.position.copy(p);ctl.target.copy(t)}
 ctl.addEventListener('start',()=>{tween=null});ctl.addEventListener('change',()=>dirty=true);
 const zoom=f=>{const t=ctl.target;go(cam.position.clone().sub(t).multiplyScalar(f).add(t),t.clone(),300)};
@@ -140,7 +141,7 @@ for(const it of items)if(it.name){if(it.d==='lift'){const f=it.line[Math.round(i
 let names=true;const measure=()=>{for(const l of labs){l.w=l.e.offsetWidth+6;l.h=l.e.offsetHeight+4}};
 const hidden=(x,y,z)=>{const c=cam.position,dx=c.x-x,dy=c.y-y,dz=c.z-z,L=Math.hypot(dx,dy,dz);for(let s=45;s<L;s*=1.13){const u=s/L,Y=y+dy*u;if(Y>960*ex)return false;if(hAt(x+dx*u,z+dz*u)*ex>Y+2)return true}return false};
 const tmp=V(0,0,0);let W0=1,H0=1;
-const place=()=>{const used=['side','tools','card'].map(i=>$(i).getBoundingClientRect()).filter(r=>r.width).map(r=>[r.left,r.top,r.width,r.height]),far=cam.position.distanceTo(ctl.target),cap=innerWidth<820?16:44;let n=0;
+const place=()=>{const used=["side","tools","card","dock","rose","loc","where"].map(i=>$(i)).filter(e=>e&&getComputedStyle(e).visibility!=="hidden").map(e=>e.getBoundingClientRect()).filter(r=>r.width).map(r=>[r.left,r.top,r.width,r.height]),far=cam.position.distanceTo(ctl.target),cap=phone.matches?20:44;let n=0;
  const ord=labs.slice().sort((a,b)=>((b.it&&b.it===sel)-(a.it&&a.it===sel))||b.pri-a.pri);
  for(const l of ord){let ok=(names||l.it===sel||l.cls==='home')&&(!l.it||l.it.g.visible)&&n<cap;const me=l.it&&l.it===sel;if(ok){tmp.set(l.x,l.y*ex,l.z);const d=tmp.distanceTo(cam.position);tmp.project(cam);ok=tmp.z<1&&Math.abs(tmp.x)<1&&Math.abs(tmp.y)<1&&(me||l.cls==='peak'||l.cls==='home'||d<900+l.pri*(l.cls?1:5.5))}
   if(ok){const x=(tmp.x+1)/2*W0-l.w/2,y=(1-tmp.y)/2*H0-l.h-4;ok=(me||!hidden(l.x,l.y*ex,l.z))&&!used.some(u=>x<u[0]+u[2]&&x+l.w>u[0]&&y<u[1]+u[3]&&y+l.h>u[1]);
@@ -157,7 +158,7 @@ const tip=$('tip');let down=null,mv=0;
 const title=it=>it.name||'Unnamed connector';
 view.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons||fly)return;const n=performance.now();if(n-mv<40)return;mv=n;const it=pick(e.clientX,e.clientY,14);view.style.cursor=it?'pointer':'';tip.style.display=it?'block':'none';if(it){tip.textContent=title(it)+(it.d==='lift'?'':' · '+D[it.d][0]);tip.style.left=Math.min(e.clientX+14,W0-tip.offsetWidth-8)+'px';tip.style.top=e.clientY+16+'px'}});
 view.addEventListener('pointerleave',()=>tip.style.display='none');
-view.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];tip.style.display='none';if(fly)stop()});
+view.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];tip.style.display="none";options(false);if(fly)stop()});
 view.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const it=pick(e.clientX,e.clientY,e.pointerType==='mouse'?14:24);if(it)choose(it,false);else choose(null)});
 
 // ---------- choosing a run ----------
@@ -166,7 +167,7 @@ const kind={gondola:'Gondola',chair_lift:'Chairlift','t-bar':'T-bar',magic_carpe
 const prof=it=>{let s=0;const p=it.main,pt=p.map((a,i)=>{if(i)s+=Math.hypot(a[0]-p[i-1][0],a[1]-p[i-1][1]);return[s,hAt(...a)]}),lo=Math.min(...pt.map(a=>a[1])),h=Math.max(30,it.drop),q=pt.map(a=>`${(a[0]/(s||1)*300).toFixed(1)} ${(70-(a[1]-lo)/h*62).toFixed(1)}`).join('L');
  return `<svg id="prof" viewBox="0 0 300 74" preserveAspectRatio="none" role="img" aria-label="Elevation profile from ${big(it.main===p&&pt[0][1]+BASE)} to ${big(pt[pt.length-1][1]+BASE)} metres"><path d="M0 74L${q}L300 74Z" fill="#d0eadd"/><path d="M${q}" fill="none" stroke="${it.color}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`};
 const card=$('card');
-const choose=(it,move=true)=>{if(it&&innerWidth<820&&!$('side').classList.contains('shut'))$('toggle').click();if(fly)stop();if(sel&&sel.lab)sel.lab.e.classList.remove('on');sel=it;dirty=true;
+const choose=(it,move=true)=>{sheet(false);options(false);if(fly)stop();if(sel&&sel.lab)sel.lab.e.classList.remove('on');sel=it;dirty=true;
  document.querySelectorAll('.row[aria-current]').forEach(e=>e.removeAttribute('aria-current'));
  hi.visible=!!it;card.style.display=it?'block':'none';if(!it){measure();return}
  hi.geometry=it.geo;if(it.lab)it.lab.e.classList.add('on');measure();
@@ -175,15 +176,15 @@ const choose=(it,move=true)=>{if(it&&innerWidth<820&&!$('side').classList.contai
  const cells=[[L?'Length':'Length',km(it.len)],[L?'Rise':'Drop',big(it.drop)+' m'],L?['Ride',l.min?(+l.min).toFixed(0)+' min':'–']:['Average grade',gr+'%']];
  card.innerHTML=`<button id="close" aria-label="Close">×</button><h2>${esc(title(it))}</h2><div class="r">${icon(it.d)}<span>${L?esc((l.seats?l.seats+'-person ':'')+(l.seats?kind[l.type].toLowerCase():kind[l.type])):D[it.d][0]}${it.official?', '+esc(it.area):''}</span></div><dl>${cells.map(c=>`<div><dt>${c[0]}</dt><dd>${c[1]}</dd></div>`).join('')}</dl>${prof(it)}<p>${big(L?it.bot:it.top)} m to ${big(L?it.top:it.bot)} m${L&&l.cap?`. Carries up to ${big(l.cap)} people an hour`:''}${it.parts.length>1?`. Mapped in ${it.parts.length} separate pieces; figures are for the longest`:''}${!L&&!it.official&&it.d!=='park'&&it.d!=='tube'?'. Not on the resort’s trail list; any rating comes from OpenStreetMap':''}.</p><button id="fly">${L?'Ride this lift':'Fly down this run'}</button>`;
  $('close').onclick=()=>choose(null);$('fly').onclick=()=>fly?stop():begin(it);
- if(move){const a=it.main[0],b=it.main[it.main.length-1],hiP=hAt(...a)>hAt(...b)?a:b,loP=hiP===a?b:a,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,my=hAt(mx,mz)*ex;let dx=loP[0]-hiP[0],dz=loP[1]-hiP[1];const n=Math.hypot(dx,dz)||1,R=Math.max(650,n*1.25)*(innerWidth<820?1.5:1);go(V(mx+dx/n*R,my+R*.75,mz+dz/n*R),V(mx,my,mz))}};
-const begin=it=>{const src=it.line||it.main.map(p=>[p[0],p[1],hAt(...p)]),pts=src.filter((_,i)=>i%6===0||i===src.length-1).map(p=>V(p[0],p[2]*1,p[1]));if(pts.length<2)return;tween=null;ctl.enabled=false;fly={c:new T.CatmullRomCurve3(pts),s:performance.now(),ms:clamp(it.len/(it.d==='lift'?70:62),6,45)*1000,up:it.d==='lift'?14:26};$('fly').textContent='Stop';view.focus({preventScroll:true})};
-const stop=()=>{if(!fly)return;fly=null;ctl.enabled=true;const f=cam.getWorldDirection(V(0,0,0));ctl.target.copy(cam.position).addScaledVector(f,400);const b=$('fly');if(b&&sel)b.textContent=sel.d==='lift'?'Ride this lift':'Fly down this run';dirty=true};
-addEventListener('keydown',e=>{if(e.key==='Escape')fly?stop():choose(null)});
+ if(move){const a=it.main[0],b=it.main[it.main.length-1],hiP=hAt(...a)>hAt(...b)?a:b,loP=hiP===a?b:a,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,my=hAt(mx,mz)*ex;let dx=loP[0]-hiP[0],dz=loP[1]-hiP[1];const n=Math.hypot(dx,dz)||1,R=Math.max(650,n*1.25)*(innerWidth<innerHeight*.8?1.5:1);go(V(mx+dx/n*R,my+R*.75,mz+dz/n*R),V(mx,my,mz))}};
+const begin=it=>{const src=it.line||it.main.map(p=>[p[0],p[1],hAt(...p)]),pts=src.filter((_,i)=>i%6===0||i===src.length-1).map(p=>V(p[0],p[2]*1,p[1]));if(pts.length<2)return;tween=null;ctl.enabled=false;fly={c:new T.CatmullRomCurve3(pts),s:performance.now(),ms:clamp(it.len/(it.d==='lift'?70:62),6,45)*1000,up:it.d==='lift'?14:26};$('fly').textContent='Stop';document.body.classList.add("flying");view.focus({preventScroll:true})};
+const stop=()=>{if(!fly)return;fly=null;document.body.classList.remove("flying");ctl.enabled=true;const f=cam.getWorldDirection(V(0,0,0));ctl.target.copy(cam.position).addScaledVector(f,400);const b=$('fly');if(b&&sel)b.textContent=sel.d==='lift'?'Ride this lift':'Fly down this run';dirty=true};
+addEventListener('keydown',e=>{if(e.key!=="Escape")return;if($("side").classList.contains("open"))sheet(false);else if($("tools").classList.contains("open"))options(false);else fly?stop():choose(null)});
 
 // ---------- list and filters ----------
 const on={green:true,blue:true,black:true,double:true,park:true,lift:true,other:false},F=[['green','Easiest'],['blue','More difficult'],['black','Most difficult'],['double','Extreme'],['lift','Lifts'],['park','Parks'],['other','Unlisted']];
 const key=it=>it.d==='lift'?'lift':it.d==='park'||it.d==='tube'?'park':it.official?it.d:'other';
-$('filters').innerHTML=F.map(([k,t])=>`<button class="chip" id="f-${k}" aria-pressed="${on[k]}"${k==='other'?' title="Mapped trails that are not on the resort’s list"':''}>${icon(k==='other'?'none':k,16)}${t}</button>`).join('');
+$('filters').innerHTML=F.map(([k,t])=>`<button class="chip" id="f-${k}" aria-label="${t}" aria-pressed="${on[k]}"${k==='other'?' title="Mapped trails that are not on the resort’s list"':''}>${icon(k==='other'?'none':k,16)}<span class="full">${t}</span><span class="short">${t.split(" ")[0]}</span></button>`).join('');
 for(const[k]of F)$('f-'+k).onclick=e=>{on[k]=!on[k];e.currentTarget.setAttribute('aria-pressed',on[k]);apply()};
 const areas=['Lifts','Comet','Attridge','Silver Woods','Silver Queen','Putnam Creek','Parks and tubing','Not on the resort list'],norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''),rank={green:0,blue:1,black:2,double:3};
 const apply=()=>{const s=norm($('q').value);for(const it of items)it.g.visible=on[key(it)];if(sel&&!sel.g.visible)choose(null);
@@ -192,7 +193,9 @@ const apply=()=>{const s=norm($('q').value);for(const it of items)it.g.visible=o
  if(sel){const r=$('r'+items.indexOf(sel));if(r)r.setAttribute('aria-current','true')}if(still)ride(0);dirty=true};
 $('q').oninput=apply;
 $('list').onclick=e=>{const b=e.target.closest('.row');if(!b)return;const it=items[+b.id.slice(1)],k=key(it);if(!on[k]){on[k]=true;$('f-'+k).setAttribute('aria-pressed','true');for(const i of items)i.g.visible=on[key(i)]}choose(it)};
-$('toggle').onclick=()=>{const s=$('side').classList.toggle('shut');$('toggle').textContent=s?'Show list':'Hide list';$('toggle').setAttribute('aria-expanded',!s)};
+const sheet=o=>{const s=$("side");if(s.classList.contains("open")===o)return;if(!o)sheet.y=s.scrollTop;s.classList.toggle("open",o);$("find").setAttribute("aria-expanded",o);if(o){options(false);s.scrollTop=sheet.y||0;const r=s.querySelector(".row[aria-current]");if(r)r.scrollIntoView({block:"nearest"});$("toggle").focus({preventScroll:true})}else $("find").focus({preventScroll:true});dirty=true};
+const options=o=>{$("tools").classList.toggle("open",o);$("opt").setAttribute("aria-expanded",o);dirty=true};
+$("find").onclick=()=>sheet(true);$("toggle").onclick=()=>sheet(false);$("opt").onclick=()=>options(!$("tools").classList.contains("open"));
 
 // ---------- view options ----------
 const style=w=>{gm.map=w?winT:topoT;$('mTopo').setAttribute('aria-pressed',!w);$('mWin').setAttribute('aria-pressed',w);if(w&&!trees)plant();if(trees)trees.visible=w;dirty=true};
@@ -201,7 +204,7 @@ $('bLab').onclick=e=>{names=!names;e.currentTarget.setAttribute('aria-pressed',n
 $('ex').oninput=e=>{const o=ex;ex=+e.target.value;$('exo').textContent=ex.toFixed(1)+'×';root.scale.y=ex;const dy=ctl.target.y*(ex/o-1);ctl.target.y+=dy;cam.position.y+=dy;dirty=true};
 const size=()=>{W0=innerWidth;H0=innerHeight;gl.setSize(W0,H0);res.set(W0,H0);cam.aspect=W0/H0;
  // centre the mountain in the part of the screen the panel leaves free
- if(W0>=820)cam.setViewOffset(W0,H0,-168,0,W0,H0);else cam.setViewOffset(W0,H0,0,H0*.2,W0,H0);cam.updateProjectionMatrix();dirty=true};
+ if(!phone.matches)cam.setViewOffset(W0,H0,-168,0,W0,H0);else cam.setViewOffset(W0,H0,0,H0*.05,W0,H0);cam.updateProjectionMatrix();dirty=true};
 addEventListener('resize',size);size();apply();measure();if(document.fonts)document.fonts.ready.then(()=>{measure();dirty=true});
 
 // ---------- live location: stays on this device, never sent anywhere ----------
@@ -209,7 +212,7 @@ const dot=document.createElement('div');dot.id='me';dot.hidden=true;$('labels').
 const ringM=lineMat('#0a84ff',2.6,.007);const ring=new T.Mesh(new T.BufferGeometry(),ringM);ring.renderOrder=5;ring.frustumCulled=false;ring.visible=false;root.add(ring);
 let watch=null,here=null,follow=false,fixAt=0,first=true;
 const say=t=>{if($('where').textContent!==t)$('where').textContent=t},btn=$('loc');
-const mark=()=>{btn.setAttribute('aria-pressed',watch!==null);btn.textContent=watch===null?'Where am I':follow?'Stop':'Recentre'};
+const mark=()=>{btn.dataset.s=watch===null?"":follow?"on":"away";btn.setAttribute('aria-pressed',watch!==null);btn.textContent=watch===null?'Where am I':follow?'Stop':'Recentre'};
 const segDist=(x,z,p)=>{let b=1e9;for(let i=1;i<p.length;i++){const[a,c]=p[i-1],dx=p[i][0]-a,dz=p[i][1]-c,u=clamp(((x-a)*dx+(z-c)*dz)/((dx*dx+dz*dz)||1),0,1);b=Math.min(b,Math.hypot(x-a-u*dx,z-c-u*dz))}return b};
 const describe=()=>{if(!here)return;const age=(Date.now()-fixAt)/1000;dot.classList.toggle('old',age>30);
  if(age>30)return say(`No GPS update for ${age<90?Math.round(age)+' seconds':Math.round(age/60)+' minutes'}. The dot shows your last known position.`);
