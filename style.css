@@ -91,3 +91,6 @@ label.box{display:flex;align-items:center;gap:8px;height:44px;padding:2px 12px 0
 @media(max-width:350px){.chip{font-size:10px;letter-spacing:-.04em}#filters{gap:2px}}
 .flying #card :is(dl,#prof,p,.r){display:none}
 }
+
+#saved{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;width:max-content;max-width:calc(100vw - 120px);padding:10px 16px;border-radius:12px;background:#2b1d12;color:#fff;font-size:15px;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;pointer-events:none}
+#saved.on{opacity:1;visibility:visible}
