@@ -147,7 +147,7 @@ for(const it of items)if(it.name&&!it.minor){if(it.d==='lift'){const f=it.line[M
 let names=true;const measure=()=>{for(const l of labs){l.w=l.e.offsetWidth+6;l.h=l.e.offsetHeight+4}};
 const hidden=(x,y,z)=>{const c=cam.position,dx=c.x-x,dy=c.y-y,dz=c.z-z,L=Math.hypot(dx,dy,dz);for(let s=45;s<L;s*=1.13){const u=s/L,Y=y+dy*u;if(Y>960*ex)return false;if(hAt(x+dx*u,z+dz*u)*ex>Y+2)return true}return false};
 const tmp=V(0,0,0);let W0=1,H0=1;
-const place=()=>{const used=["side","tools","card","dock","rose","loc","where"].map(i=>$(i)).filter(e=>e&&getComputedStyle(e).visibility!=="hidden").map(e=>e.getBoundingClientRect()).filter(r=>r.width).map(r=>[r.left,r.top,r.width,r.height]),far=cam.position.distanceTo(ctl.target),cap=phone.matches?20:44;let n=0;
+const place=()=>{const used=["side","tools","card","dock","rose","loc","where","share","pal"].map(i=>$(i)).filter(e=>e&&getComputedStyle(e).visibility!=="hidden").map(e=>e.getBoundingClientRect()).filter(r=>r.width).map(r=>[r.left,r.top,r.width,r.height]),far=cam.position.distanceTo(ctl.target),cap=phone.matches?20:44;let n=0;
  const ord=labs.slice().sort((a,b)=>((b.it&&b.it===sel)-(a.it&&a.it===sel))||b.pri-a.pri);
  for(const l of ord){let ok=(names||l.it===sel||l.cls==='home')&&(!l.it||l.it.g.visible)&&n<cap;const me=l.it&&l.it===sel;if(ok){tmp.set(l.x,l.y*ex,l.z);const d=tmp.distanceTo(cam.position);tmp.project(cam);ok=tmp.z<1&&Math.abs(tmp.x)<1&&Math.abs(tmp.y)<1&&(me||l.cls==='peak'||l.cls==='home'||d<900+l.pri*(l.cls&&l.cls!=='nord'?1:5.5))}
   if(ok){const x=(tmp.x+1)/2*W0-l.w/2,y=(1-tmp.y)/2*H0-l.h-4;ok=(me||!hidden(l.x,l.y*ex,l.z))&&!used.some(u=>x<u[0]+u[2]&&x+l.w>u[0]&&y<u[1]+u[3]&&y+l.h>u[1]);
@@ -176,7 +176,7 @@ const card=$('card');
 // Moves the view so the whole of a run, trail or lift sits in the part of the screen that the panel and card leave free.
 const fit=(it,keep)=>{const src=it.d==='lift'?it.line:(it.nord?it.parts.flat():it.main).map(p=>[p[0],p[1],hAt(...p)]),n=Math.ceil(src.length/90),P=src.filter((_,i)=>i%n===0||i===src.length-1).map(p=>V(p[0],p[2]*ex,p[1]));
  const c=new T.Box3().setFromPoints(P).getCenter(V(0,0,0)),k=card.getBoundingClientRect(),l=phone.matches?0:$('side').getBoundingClientRect().right,m=phone.matches?26:50;
- const F=[[l,W0,phone.matches?64:40,k.top],[l,k.left,phone.matches?16:40,H0],[k.right,W0,64,H0]].map(([a,b,t,u])=>[a+m,b-m,t+22,u-22]).sort((a,b)=>Math.min(b[1]-b[0],(b[3]-b[2])*1.5)-Math.min(a[1]-a[0],(a[3]-a[2])*1.5))[0];
+ const F=[[l,W0,Math.max(phone.matches?64:40,k.top&&!phone.matches?0:$('gps').getBoundingClientRect().bottom+(k.top?0:24)),k.top||H0-(phone.matches?64:0)],[l,k.left,phone.matches?16:40,H0],k.right?[k.right,W0,64,H0]:[0,0,0,0]].map(([a,b,t,u])=>[a+m,b-m,t+22,u-22]).sort((a,b)=>Math.min(b[1]-b[0],(b[3]-b[2])*1.5)-Math.min(a[1]-a[0],(a[3]-a[2])*1.5))[0];
  const o=cam.position.clone().sub(ctl.target),a=P[0].y>P[P.length-1].y?P[0]:P[P.length-1],b=a===P[0]?P[P.length-1]:P[0];
  const az=keep?Math.atan2(o.x,o.z):it.nord?0:Math.atan2(b.x-a.x,b.z-a.z),base=keep?clamp(Math.asin(clamp(o.y/o.length(),-1,1)),.5,1.3):it.nord?.75:.62,q=V(0,0,0);
  F[1]=Math.max(F[1],F[0]+60);F[3]=Math.max(F[3],F[2]+60);let best=null;
@@ -235,29 +235,61 @@ const size=()=>{W0=innerWidth;H0=innerHeight;gl.setSize(W0,H0);res.set(W0,H0);ca
  if(!phone.matches)cam.setViewOffset(W0,H0,-168,0,W0,H0);else cam.setViewOffset(W0,H0,0,H0*.05,W0,H0);cam.updateProjectionMatrix();dirty=true};
 addEventListener('resize',size);size();apply();measure();if(document.fonts)document.fonts.ready.then(()=>{measure();dirty=true});
 
-// ---------- live location: stays on this device, never sent anywhere ----------
+// ---------- live location: stays on this device unless the user shares a link ----------
 const dot=document.createElement('div');dot.id='me';dot.hidden=true;$('labels').after(dot);
 const ringM=lineMat('#0a84ff',2.6,.007);const ring=new T.Mesh(new T.BufferGeometry(),ringM);ring.renderOrder=5;ring.frustumCulled=false;ring.visible=false;root.add(ring);
 let watch=null,here=null,follow=false,fixAt=0,first=true;
 const say=t=>{if($('where').textContent!==t)$('where').textContent=t},btn=$('loc');
 const mark=()=>{btn.dataset.s=watch===null?"":follow?"on":"away";btn.setAttribute('aria-pressed',watch!==null);btn.textContent=watch===null?'Where am I':follow?'Stop':'Recentre'};
 const segDist=(x,z,p)=>{let b=1e9;for(let i=1;i<p.length;i++){const[a,c]=p[i-1],dx=p[i][0]-a,dz=p[i][1]-c,u=clamp(((x-a)*dx+(z-c)*dz)/((dx*dx+dz*dz)||1),0,1);b=Math.min(b,Math.hypot(x-a-u*dx,z-c-u*dz))}return b};
-const describe=()=>{if(!here)return;const age=(Date.now()-fixAt)/1000;dot.classList.toggle('old',age>30);
+const describe=()=>{if(!here)return;const age=(Date.now()-fixAt)/1000;dot.classList.toggle('old',age>30);$('share').hidden=age>30;
  if(age>30)return say(`No GPS update for ${age<90?Math.round(age)+' seconds':Math.round(age/60)+' minutes'}. The dot shows your last known position.`);
  const near=items.filter(i=>i.name&&inMode(i)).map(i=>[Math.min(...i.parts.map(p=>segDist(here.x,here.z,p))),i]).sort((a,b)=>a[0]-b[0]),t=i=>i.name+' ('+D[i.d][0].toLowerCase()+(i.nord?', Nordic':'')+')',reach=Math.max(20,here.acc),close=near.filter((n,k,a)=>n[0]<=reach&&a.findIndex(o=>o[1].name===n[1].name)===k).slice(0,2);
  say((close.length>1?`Near ${t(close[0][1])} or ${t(close[1][1])}`:close.length?`Near ${t(close[0][1])}`:`${km(near[0][0])} from ${t(near[0][1])}`)+`. ${big(hAt(here.x,here.z)+BASE)} m, accurate to ±${Math.round(here.acc)} m.`)};
 const centre=()=>{const y=hAt(here.x,here.z)*ex,t=V(here.x,y,here.z);let o=cam.position.clone().sub(ctl.target);if(first||o.length()>2200)o.setLength(1100);first=false;go(t.clone().add(o),t,900)};
 const got=p=>{const c=p.coords,m=20037508.342789/180,[x,z]=toW([c.longitude*m+13257600,6518000-Math.log(Math.tan((90+c.latitude)*Math.PI/360))/Math.PI*180*m]);fixAt=p.timestamp&&Math.abs(Date.now()-p.timestamp)<864e5?p.timestamp:Date.now();
- if(!(Math.abs(x)<SX/2&&Math.abs(z)<SZ/2)){here=null;dot.hidden=true;ring.visible=false;dirty=true;return say(`You're off this map, about ${km(Math.hypot(Math.max(0,Math.abs(x)-SX/2),Math.max(0,Math.abs(z)-SZ/2)))} from its edge.`)}
+ if(!(Math.abs(x)<SX/2&&Math.abs(z)<SZ/2)){here=null;dot.hidden=true;$('share').hidden=true;ring.visible=false;showPal();dirty=true;return say(`You're off this map, about ${km(Math.hypot(Math.max(0,Math.abs(x)-SX/2),Math.max(0,Math.abs(z)-SZ/2)))} from its edge.`)}
  here={x,z,acc:c.accuracy};dot.hidden=false;const r=clamp(c.accuracy,4,1500),n=48,q=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;q.push([clamp(x+Math.cos(a)*r,-SX/2,SX/2),clamp(z+Math.sin(a)*r,-SZ/2,SZ/2)])}
- ring.geometry.dispose();ring.geometry=ribbon([q],3);ring.visible=true;describe();if(follow&&!fly)centre();dirty=true};
-const off=t=>{if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;here=null;follow=false;first=true;dot.hidden=true;ring.visible=false;mark();say(t||'');dirty=true};
+ ring.geometry.dispose();ring.geometry=ribbon([q],3);ring.visible=true;describe();showPal();if(follow&&!fly){if(first&&pal){first=false;fit({nord:true,parts:[[[x,z],[pal.x,pal.z]]]})}else centre()}dirty=true};
+const off=t=>{if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;here=null;follow=false;first=true;dot.hidden=true;$('share').hidden=true;ring.visible=false;mark();say(t||'');showPal();dirty=true};
 btn.onclick=()=>{if(watch!==null){if(follow||!here)return off();follow=true;centre();return mark()}
  if(!navigator.geolocation||!isSecureContext)return say('Location needs a secure (https) address and a browser that supports it.');
  follow=true;say('Finding you…');watch=navigator.geolocation.watchPosition(got,e=>{if(e.code===1)off('Location is blocked. Allow it for this site in your browser settings, then try again.');else if(!here)say('No GPS fix yet. Try a spot with a clear view of the sky.')},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});mark()};
 ctl.addEventListener('start',()=>{if(follow){follow=false;mark()}});
-setInterval(()=>{if(watch!==null)describe()},5000);
-const spot=()=>{if(!here)return;tmp.set(here.x,(hAt(here.x,here.z)+3)*ex,here.z).project(cam);const ok=tmp.z<1&&Math.abs(tmp.x)<1.05&&Math.abs(tmp.y)<1.05;dot.style.visibility=ok?'visible':'hidden';if(ok)dot.style.transform=`translate(${(tmp.x+1)/2*W0-11}px,${(1-tmp.y)/2*H0-11}px)`};
+setInterval(()=>{if(watch!==null)describe();showPal()},5000);
+const pin=(el,p)=>{tmp.set(p.x,(hAt(p.x,p.z)+3)*ex,p.z).project(cam);const ok=tmp.z<1&&Math.abs(tmp.x)<1.05&&Math.abs(tmp.y)<1.05;el.style.visibility=ok?'visible':'hidden';if(ok)el.style.transform=`translate(${(tmp.x+1)/2*W0-11}px,${(1-tmp.y)/2*H0-11}px)`};
+const spot=()=>{if(pal)pin(palDot,pal);if(here)pin(dot,here)};
+
+// ---------- sharing a spot by link ----------
+// The link ends in #PPPPTTTTname~f as base64url: P is the position on a 4096 x 4096 grid over the map (about 2 m), T is the minute of the fix
+// and its accuracy, f marks a complete link. The part after # is never sent to a web server. Anything read from a link is untrusted text.
+const A64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',c4=n=>[18,12,6,0].map(b=>A64[n>>b&63]).join(''),n4=t=>[...t].reduce((n,c)=>n*64+A64.indexOf(c),0),SPAN=1048576;
+const tidy=t=>[...t.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,' ').replace(/\s+/g,' ').trim()].slice(0,24).join('').trim();
+const pack=(p,at,name)=>{const g=(v,m)=>clamp(Math.floor((v/m+.5)*4096),0,4095),a=clamp(Math.ceil(Math.log(Math.max(p.acc,5)/5)/Math.log(1.5)),0,15);
+ return c4(g(p.x,SX)*4096+g(p.z,SZ))+c4(Math.floor(at/6e4)%SPAN*16+a)+btoa(String.fromCharCode(...new TextEncoder().encode(tidy(name)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')+'f'};
+const unpack=t=>{const m=/^([\w-]{4})([\w-]{4})([\w-]{0,128})f$/.exec(t);if(!m)return null;try{const p=n4(m[1]),q=n4(m[2]),now=Math.floor(Date.now()/6e4)+1440,name=tidy(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(m[3].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+ // the minute count repeats every two years, so take the latest match that is not in the future
+ return{x:((Math.floor(p/4096)+.5)/4096-.5)*SX,z:((p%4096+.5)/4096-.5)*SZ,at:(now-((now-Math.floor(q/16))%SPAN+SPAN)%SPAN)*6e4,acc:5*1.5**(q%16),name:name||'Friend'}}catch(e){return null}};
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v);return true}catch(e){return null}};
+const palDot=document.createElement('div'),palTag=document.createElement('span');palDot.id='friend';palDot.hidden=true;palDot.append(palTag);dot.before(palDot);let pal=null;
+const ago=t=>{const m=Math.max(0,Math.floor((Date.now()-t)/6e4));return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h '+(m%60?m%60+' min ':'')+'ago':Math.floor(m/1440)+(m<2880?' day ago':' days ago')};
+const showPal=()=>{$('pal').hidden=palDot.hidden=!pal;if(!pal)return;palTag.textContent=$('palN').textContent=pal.name;palDot.classList.toggle('old',Date.now()-pal.at>36e5);
+ let t='Was here '+ago(pal.at);if(here){const dx=pal.x-here.x,dz=pal.z-here.z,d=Math.hypot(dx,dz);t+=d<15?', right by you':`, ${km(d)} ${['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(Math.atan2(dx,-dz)/Math.PI*4+8)%8]} of you`}
+ if(pal.acc>40)t+=`. Accurate to about ±${Math.round(pal.acc/10)*10} m`;t+='.';if($('palT').textContent!==t)$('palT').textContent=t};
+const visit=()=>{const o=cam.position.clone().sub(ctl.target).setLength(1100),t=V(pal.x,hAt(pal.x,pal.z)*ex,pal.z);ctl.dispatchEvent({type:'start'});go(t.clone().add(o),t,900)};
+const toast=t=>{const e=$('saved');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),6000)};
+const openLink=()=>{const h=location.hash.slice(1),p=h?unpack(h):null;if(h&&!p)toast('That location link looks incomplete. Ask your friend to send it again.');
+ if(p){pal=p;if(store('silverstar-friend',h))history.replaceState(null,'',location.pathname+location.search);showPal();visit()}
+ else if(!pal){const k=store('silverstar-friend');pal=k?unpack(k):null;showPal()}dirty=true};
+$('palGo').onclick=visit;$('palX').onclick=()=>{pal=null;store('silverstar-friend',null);if(location.hash)history.replaceState(null,'',location.pathname+location.search);showPal();dirty=true};
+addEventListener('hashchange',openLink);openLink();
+$('share').onclick=()=>{$('who').value=store('silverstar-name')||'';$('shareT').textContent='';$('link').hidden=true;$('ask').showModal()};
+$('askX').onclick=()=>$('ask').close();$('who').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('send').click()}};
+$('send').onclick=async()=>{const name=tidy($('who').value);if(!name){$('shareT').textContent='Type a name first, so your friend knows whose dot it is.';return $('who').focus()}
+ if(!here||Date.now()-fixAt>3e4){$('shareT').textContent='Your GPS position is out of date. Wait for a new fix, then try again.';return}
+ store('silverstar-name',name);const url=location.origin+location.pathname.replace(/index\.html$/,'')+'#'+pack(here,fixAt,name);
+ if(navigator.share)try{await navigator.share({url});return $('ask').close()}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);$('shareT').textContent='Link copied. Paste it into a message to your friend.'}catch(e){$('link').hidden=false;$('link').value=url;$('link').select();$('shareT').textContent='Copy this link and send it to your friend.'}};
 
 const ease=u=>u<.5?4*u**3:1-(2-2*u)**3/2,look=V(0,0,0);let last=0;
 const frame=now=>{requestAnimationFrame(frame);let moved=dirty;dirty=false;

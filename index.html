@@ -19,7 +19,7 @@
  <p>Nordic trail lines: OpenStreetMap. Names and ratings follow SilverStar's 2025/26 cross-country map and Sovereign Lake's listings on Nordic Pulse, checked 30 December 2026. Beth's Trail and the far end of Cross Mountain are traced and approximate. Some backcountry routes are not shown. See <a href="https://sovereignlake.com/conditions/trail-report/">Sovereign Lake's trail report</a> for today's grooming at that centre.</p>
  <p>Terrain: Terrain Tiles on AWS (Mapzen). Heights are typically within about 7 m of lidar. Lengths, drops and grades are calculated from the mapped centre line.</p>
  <p>Broncos Pitch, Campbell's Loop, Jimmie's Home Run and Toilet Trail are on the resort's list but have no mapped line, so they are missing here. Trees and cleared runs in the winter view are illustrative.</p>
- <p>Your location stays on your phone. GPS can be off by a run or more, especially in trees. <span id="offl"></span></p>
+ <p>Your location stays on your phone unless you press Share my spot. That puts your spot, the time and the name you type into a link, which this site never receives. GPS can be off by a run or more, especially in trees. <span id="offl"></span></p>
  <p>Unofficial. Don't use it for navigation or to judge closures or avalanche terrain; follow resort signs.</p></div></details>
 </section>
 <div id="tools">
@@ -29,7 +29,11 @@
  <div class="box seg"><button class="sq" id="zi" aria-label="Zoom in">+</button><button class="sq" id="zo" aria-label="Zoom out">−</button></div>
  <div class="box"><button id="rose" aria-label="Face north and reset the view"><svg width="28" height="28" viewBox="-14 -14 28 28"><path d="M0-13 5 0H-5Z" fill="#c8321f"/><path d="M0 13 5 0H-5Z" fill="#b9a992"/></svg></button></div>
 </div>
-<div id="gps" class="box"><button id="loc" aria-pressed="false">Where am I</button><span id="where" role="status"></span></div>
+<div id="gps"><div id="gpsr" class="box"><button id="loc" aria-pressed="false">Where am I</button><span id="where" role="status"></span></div><button id="share" class="box" hidden>Share my spot</button>
+<div id="pal" class="box" hidden><button id="palGo" aria-label="Show your friend on the map"><b id="palN"></b><span id="palT"></span></button><button id="palX">Clear</button></div></div>
+<dialog id="ask" aria-labelledby="askH"><h2 id="askH">Share your spot</h2><p>Your friend sees where you are right now. The dot won't follow you, so send a new link if you move.</p>
+<label for="who">Your name</label><input id="who" maxlength="24" autocomplete="given-name" enterkeyhint="send"><input id="link" readonly hidden aria-label="Link to copy"><p id="shareT" role="status"></p>
+<p class="fine">Anyone with the link can see this spot, your name and the time.</p><div><button id="askX">Close</button><button id="send">Share link</button></div></dialog>
 <div id="card" class="box" aria-live="polite"></div>
 <div id="dock"><button id="find" aria-expanded="false" aria-controls="side"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5.5 5.5"/></svg><span id="findT">Runs and lifts</span></button><button id="opt" aria-label="Map options" aria-expanded="false" aria-controls="tools"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5ZM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button></div><div id="tip"></div>
 <div id="wait"><b>SilverStar in 3D</b><span id="msg">Loading the topo sheet…</span><small>Map data © OpenStreetMap contributors and Natural Resources Canada</small></div>
