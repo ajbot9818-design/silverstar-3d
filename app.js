@@ -165,7 +165,7 @@ const title=it=>it.name||'Unnamed connector';
 view.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons||fly)return;const n=performance.now();if(n-mv<40)return;mv=n;const it=pick(e.clientX,e.clientY,14);view.style.cursor=it?'pointer':'';tip.style.display=it?'block':'none';if(it){tip.textContent=title(it)+(it.d==='lift'?'':' · '+D[it.d][0]+(it.nord?', Nordic':''));tip.style.left=Math.min(e.clientX+14,W0-tip.offsetWidth-8)+'px';tip.style.top=e.clientY+16+'px'}});
 view.addEventListener('pointerleave',()=>tip.style.display='none');
 view.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];tip.style.display="none";options(false);if(fly)stop()});
-view.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const it=pick(e.clientX,e.clientY,e.pointerType==='mouse'?14:24);if(it)choose(it,false);else choose(null)});
+view.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const it=pick(e.clientX,e.clientY,e.pointerType==='mouse'?14:24);if(it)choose(it,it===sel?false:'keep');else choose(null)});
 
 // ---------- choosing a run ----------
 const km=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km',big=n=>Math.round(n).toLocaleString('en-CA');
@@ -173,6 +173,24 @@ const kind={gondola:'Gondola',chair_lift:'Chairlift','t-bar':'T-bar',magic_carpe
 const prof=it=>{let s=0;const p=it.main,pt=p.map((a,i)=>{if(i)s+=Math.hypot(a[0]-p[i-1][0],a[1]-p[i-1][1]);return[s,hAt(...a)]}),lo=Math.min(...pt.map(a=>a[1])),h=Math.max(30,it.drop),q=pt.map(a=>`${(a[0]/(s||1)*300).toFixed(1)} ${(70-(a[1]-lo)/h*62).toFixed(1)}`).join('L');
  return `<svg id="prof" viewBox="0 0 300 74" preserveAspectRatio="none" role="img" aria-label="Elevation profile from ${big(it.main===p&&pt[0][1]+BASE)} to ${big(pt[pt.length-1][1]+BASE)} metres"><path d="M0 74L${q}L300 74Z" fill="#d0eadd"/><path d="M${q}" fill="none" stroke="${it.color}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`};
 const card=$('card');
+// Moves the view so the whole of a run, trail or lift sits in the part of the screen that the panel and card leave free.
+const fit=(it,keep)=>{const src=it.d==='lift'?it.line:(it.nord?it.parts.flat():it.main).map(p=>[p[0],p[1],hAt(...p)]),n=Math.ceil(src.length/90),P=src.filter((_,i)=>i%n===0||i===src.length-1).map(p=>V(p[0],p[2]*ex,p[1]));
+ const c=new T.Box3().setFromPoints(P).getCenter(V(0,0,0)),k=card.getBoundingClientRect(),l=phone.matches?0:$('side').getBoundingClientRect().right,m=phone.matches?26:50;
+ const F=[[l,W0,phone.matches?64:40,k.top],[l,k.left,phone.matches?16:40,H0],[k.right,W0,64,H0]].map(([a,b,t,u])=>[a+m,b-m,t+22,u-22]).sort((a,b)=>Math.min(b[1]-b[0],(b[3]-b[2])*1.5)-Math.min(a[1]-a[0],(a[3]-a[2])*1.5))[0];
+ const o=cam.position.clone().sub(ctl.target),a=P[0].y>P[P.length-1].y?P[0]:P[P.length-1],b=a===P[0]?P[P.length-1]:P[0];
+ const az=keep?Math.atan2(o.x,o.z):it.nord?0:Math.atan2(b.x-a.x,b.z-a.z),base=keep?clamp(Math.asin(clamp(o.y/o.length(),-1,1)),.5,1.3):it.nord?.75:.62,q=V(0,0,0);
+ F[1]=Math.max(F[1],F[0]+60);F[3]=Math.max(F[3],F[2]+60);let best=null;
+ // look from higher up if a ridge would hide too much of it
+ for(let ph=base;ph<1.4&&!(best&&best.seen>.9);ph+=.15){
+  // with the angle fixed, every edge of the free area is a linear limit on the camera, so the closest fit is exact
+  const sa=Math.sin(az),ca=Math.cos(az),sp=Math.sin(ph),cp=Math.cos(ph),f=V(-sa*cp,-sp,-ca*cp),r=V(ca,0,-sa),up=V(-sa*sp,cp,-ca*sp),m=cam.projectionMatrix.elements;
+  const x0=(F[0]/W0*2-1+m[8])/m[0],x1=(F[1]/W0*2-1+m[8])/m[0],y0=(1-F[3]/H0*2+m[9])/m[5],y1=(1-F[2]/H0*2+m[9])/m[5];
+  let ax=-1e9,bx=1e9,ay=-1e9,by=1e9,d=500;for(const p of P){q.copy(p).sub(c);const x=q.dot(r),y=q.dot(up),z=q.dot(f);ax=Math.max(ax,x-x1*z);bx=Math.min(bx,x-x0*z);ay=Math.max(ay,y-y1*z);by=Math.min(by,y-y0*z);d=Math.max(d,60-z)}
+  d=Math.max(d,(ax-bx)/(x1-x0),(ay-by)/(y1-y0));
+  const e=c.clone().addScaledVector(r,(ax+bx-(x0+x1)*d)/2).addScaledVector(up,(ay+by-(y0+y1)*d)/2).addScaledVector(f,-d),t=e.clone().addScaledVector(f,Math.max(200,(e.y-c.y)/sp));
+  e.y=Math.max(e.y,hAt(e.x,e.z)*ex+40);let s=0;for(const p of P){let ok=1;for(let j=1;j<40&&ok;j++){const w=j/40;if(e.y+(p.y-e.y)*w+12<hAt(e.x+(p.x-e.x)*w,e.z+(p.z-e.z)*w)*ex)ok=0}s+=ok}
+  if(!best||s/P.length>best.seen+.05)best={seen:s/P.length,e,t}}
+ ctl.dispatchEvent({type:'start'});go(best.e,best.t)};
 const choose=(it,move=true)=>{sheet(false);options(false);if(fly)stop();if(sel&&sel.lab)sel.lab.e.classList.remove('on');sel=it;dirty=true;
  document.querySelectorAll('.row[aria-current]').forEach(e=>e.removeAttribute('aria-current'));
  hi.visible=!!it;card.style.display=it?'block':'none';if(!it){measure();return}
@@ -182,9 +200,7 @@ const choose=(it,move=true)=>{sheet(false);options(false);if(fly)stop();if(sel&&
  const cells=[[L?'Length':'Length',km(it.len)],[it.nord?'Low to high':L?'Rise':'Drop',big(it.drop)+' m'],...(it.nord?[]:[L?['Ride',l.min?(+l.min).toFixed(0)+' min':'–']:['Average grade',gr+'%']])];
  card.innerHTML=`<button id="close" aria-label="Close">×</button><h2>${esc(title(it))}</h2><div class="r">${icon(it.d)}<span>${L?esc((l.seats?l.seats+'-person ':'')+(l.seats?kind[l.type].toLowerCase():kind[l.type])):D[it.d][0]}${it.official?', '+esc(it.area):it.raw?', ungroomed Nordic route':it.nord?', Nordic trail':''}</span></div><dl>${cells.map(c=>`<div><dt>${c[0]}</dt><dd>${c[1]}</dd></div>`).join('')}</dl>${it.nord&&it.parts.length>1?'':prof(it)}<p>${big(L||it.nord?it.bot:it.top)} m to ${big(L||it.nord?it.top:it.bot)} m${L&&l.cap?`. Carries up to ${big(l.cap)} people an hour`:''}${it.nord?'. '+(it.note?esc(it.note)+'. ':'')+'Rating from the clubs’ own maps and trail listings':''}${!it.nord&&it.parts.length>1?`. Mapped in ${it.parts.length} separate pieces; figures are for the longest`:''}${!L&&!it.nord&&!it.official&&it.d!=='park'&&it.d!=='tube'?'. Not on the resort’s trail list; any rating comes from OpenStreetMap':''}.</p><button id="fly">${L?'Ride this lift':it.nord?'Follow this trail':'Fly down this run'}</button>`;
  $('close').onclick=()=>choose(null);$('fly').onclick=()=>fly?stop():begin(it);
- if(move&&it.nord){const b=[1e9,-1e9,1e9,-1e9];for(const p of it.parts.flat()){b[0]=Math.min(b[0],p[0]);b[1]=Math.max(b[1],p[0]);b[2]=Math.min(b[2],p[1]);b[3]=Math.max(b[3],p[1])}
-  const x=(b[0]+b[1])/2,z=(b[2]+b[3])/2,y=hAt(x,z)*ex,R=Math.max(500,Math.hypot(b[1]-b[0],b[3]-b[2])*.85)*(innerWidth<innerHeight*.8?1.5:1);go(V(x,y+R*.9,z+R),V(x,y,z))}
- else if(move){const a=it.main[0],b=it.main[it.main.length-1],hiP=hAt(...a)>hAt(...b)?a:b,loP=hiP===a?b:a,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,my=hAt(mx,mz)*ex;let dx=loP[0]-hiP[0],dz=loP[1]-hiP[1];const n=Math.hypot(dx,dz)||1,R=Math.max(650,n*1.25)*(innerWidth<innerHeight*.8?1.5:1);go(V(mx+dx/n*R,my+R*.75,mz+dz/n*R),V(mx,my,mz))}};
+ if(move)fit(it,move==='keep')};
 const begin=it=>{const src=it.line||it.main.map(p=>[p[0],p[1],hAt(...p)]),pts=src.filter((_,i)=>i%6===0||i===src.length-1).map(p=>V(p[0],p[2]*1,p[1]));if(pts.length<2)return;tween=null;ctl.enabled=false;fly={c:new T.CatmullRomCurve3(pts),s:performance.now(),ms:clamp(it.flen/(it.d==='lift'?70:62),6,45)*1000,up:it.d==='lift'?14:26};$('fly').textContent='Stop';document.body.classList.add("flying");view.focus({preventScroll:true})};
 const stop=()=>{if(!fly)return;fly=null;document.body.classList.remove("flying");ctl.enabled=true;const f=cam.getWorldDirection(V(0,0,0));ctl.target.copy(cam.position).addScaledVector(f,400);const b=$('fly');if(b&&sel)b.textContent=sel.d==='lift'?'Ride this lift':sel.nord?'Follow this trail':'Fly down this run';dirty=true};
 addEventListener('keydown',e=>{if(e.key!=="Escape")return;if($("side").classList.contains("open"))sheet(false);else if($("tools").classList.contains("open"))options(false);else fly?stop():choose(null)});
